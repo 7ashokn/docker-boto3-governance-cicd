@@ -1,0 +1,43 @@
+name: Container CI & Boto3 AWS Governance
+
+on:
+  push:
+    branches: [ "main", "master" ]
+
+jobs:
+  build-and-govern:
+    runs-on: ubuntu-latest
+
+    services:
+      localstack:
+        image: localstack/localstack:latest
+        ports:
+          - 4566:4566
+        env:
+          SERVICES: s3,ec2
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Build Docker Image
+        run: docker build -t platform-ops-api:v1 .
+
+      - name: Run Container & Verify Health Endpoint
+        run: |
+          docker run -d -p 5000:5000 --name api-test platform-ops-api:v1
+          sleep 3
+          curl -f http://localhost:5000/health
+          docker stop api-test
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Run Boto3 Governance Audit
+        env:
+          AWS_ENDPOINT_URL: http://localhost:4566
+        run: |
+          pip install boto3
+          python audit_governance.py
