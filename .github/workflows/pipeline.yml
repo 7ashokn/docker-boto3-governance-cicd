@@ -8,17 +8,14 @@ jobs:
   build-and-govern:
     runs-on: ubuntu-latest
 
-    services:
-      localstack:
-        image: localstack/localstack:latest
-        ports:
-          - 4566:4566
-        env:
-          SERVICES: s3,ec2
-
     steps:
       - name: Checkout Repository
         uses: actions/checkout@v4
+
+      - name: Start LocalStack Container
+        run: |
+          docker run -d --name localstack -p 4566:4566 -e SERVICES=s3,ec2 localstack/localstack:3.8
+          sleep 10
 
       - name: Build Docker Image
         run: docker build -t platform-ops-api:v1 .
